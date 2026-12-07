@@ -90,12 +90,12 @@ pub mod helpers {
             .collect::<Vec<u8>>();
         let missing_range: Vec<u8> = (128..160).collect();
         let mut out = Vec::with_capacity(seed.len().saturating_mul(3).saturating_add(32));
-        for v in seed.iter() {
+        for v in &seed {
             out.push(*v % 32);
-            out.push(*&v.saturating_add(128));
+            out.push(v.saturating_add(128));
             out.push(*v);
         }
-        for v in missing_range.iter() {
+        for v in &missing_range {
             out.insert(out[*v as usize % out.len()] as usize % out.len(), *v);
         }
         out
@@ -134,15 +134,9 @@ pub mod helpers {
         let seed = seed.into();
         let seed_len = seed.len();
         let set_len = HashSet::<u8>::from_iter(seed).len();
-        if seed_len >= RECOMMENDED_MIN
-            && seed_len <= RECOMMENDED_MAX
+        (RECOMMENDED_MIN..=RECOMMENDED_MAX).contains(&seed_len)
             && set_len >= RECOMMENDED_MIN.saturating_div(2)
             && set_len >= seed_len.saturating_div(3)
-        {
-            true
-        } else {
-            false
-        }
     }
 
     #[test]
@@ -245,6 +239,7 @@ impl Fortuna {
     /// Converts the `EntropyPool` to a `XffValue`.
     ///
     /// Useful for serialization if the state of the `EntropyPool` is needed or wanted for re-initialization.
+    #[must_use]
     pub fn to_xff(&self) -> XffValue {
         self.entropy_pool.to_xff()
     }
@@ -479,7 +474,7 @@ impl RngApi for Fortuna {
 
     fn random_from_i64_range(&mut self, min: i64, max: i64) -> RngResult<i64> {
         if min < max {
-            let range_size = (max as i128 - min as i128) as u64;
+            let range_size = (i128::from(max) - i128::from(min)) as u64;
             let rng = self.random_u64()?;
             let random_index = (rng % range_size) as i64;
             Ok(min.saturating_add(random_index))
@@ -492,7 +487,7 @@ impl RngApi for Fortuna {
 
     fn random_from_i32_range(&mut self, min: i32, max: i32) -> RngResult<i32> {
         if min < max {
-            let range_size = (max as i64 - min as i64) as u32;
+            let range_size = (i64::from(max) - i64::from(min)) as u32;
             let rng = self.random_u32()?;
             let random_index = (rng % range_size) as i32;
             Ok(min.saturating_add(random_index))

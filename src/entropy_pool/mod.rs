@@ -101,8 +101,7 @@ impl EntropyPool {
             })
         } else {
             Err(RngError::Generic(format!(
-                "Cannot create EntropyPool from passed XffValue: '{:?}'",
-                xff
+                "Cannot create EntropyPool from passed XffValue: '{xff:?}'"
             )))
         }
     }
@@ -123,7 +122,7 @@ impl EntropyPool {
         self.pool_index = 0;
         let next_seeds = self
             .seeded_iteration
-            .overflowing_add(self.current_pool as u32)
+            .overflowing_add(u32::from(self.current_pool))
             .0
             .to_le_bytes();
         self.seeded_iteration = self.seeded_iteration.wrapping_add(1);
@@ -131,10 +130,8 @@ impl EntropyPool {
         self.current_pool = next_pool;
         if self.seed.len() < 256 {
             self.seed.extend(next_seeds);
-        } else {
-            if self.seeded_iteration < 512 && self.seeded_iteration % 128 == 0 {
-                self.seed.extend(next_seeds);
-            }
+        } else if self.seeded_iteration < 512 && self.seeded_iteration.is_multiple_of(128) {
+            self.seed.extend(next_seeds);
         }
         self.pool = shuffle_pool(next_pool, &self.seed);
     }
